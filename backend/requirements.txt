@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+langgraph
+langchain-openai
+deepgram-sdk
+httpx

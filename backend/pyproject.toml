@@ -1,0 +1,14 @@
+[project]
+name = "interview-backend"
+version = "0.1.0"
+description = "Voice interview agent backend (FastAPI + LangGraph + Deepgram + OpenRouter)"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "python-dotenv",
+    "langgraph",
+    "langchain-openai",
+    "deepgram-sdk",
+    "httpx",
+]
