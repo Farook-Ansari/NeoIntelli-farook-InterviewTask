@@ -17,8 +17,8 @@ export default function SetupScreen({ onCreate, busy }) {
         </h1>
         <p className="mx-auto mt-3 max-w-xl text-slate-500">
           Paste the job description and your resume. The agent derives 5 topics
-          and asks 10 tailored questions — an easy warm-up and a mid-level
-          follow-up for each.
+          and asks 10 questions — an easy opener per topic, then a follow-up
+          built live from your answer.
         </p>
       </div>
 

@@ -3,6 +3,18 @@
 
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --animate-blink: blink 4.5s ease-in-out infinite;
+  --animate-soundbar: soundbar 0.9s ease-in-out infinite;
+
+  @keyframes blink {
+    0%, 90%, 100% { transform: scaleY(1); }
+    93%, 96% { transform: scaleY(0.12); }
+  }
+  @keyframes soundbar {
+    0%, 100% { transform: scaleY(0.35); }
+    50% { transform: scaleY(1); }
+  }
 }
 
 html {

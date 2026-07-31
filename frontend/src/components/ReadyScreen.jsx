@@ -9,8 +9,8 @@ export default function ReadyScreen({ topics, total, onStart }) {
         </div>
         <h2 className="mt-4 text-2xl font-semibold text-slate-900">Your interview is ready</h2>
         <p className="mt-2 text-slate-500">
-          {total} questions across {topics.length} topics — an easy warm-up
-          first, then a mid-level follow-up.
+          {total} questions across {topics.length} topics — an easy opener
+          first, then a follow-up built from your answer.
         </p>
       </div>
 
@@ -26,7 +26,7 @@ export default function ReadyScreen({ topics, total, onStart }) {
             <span className="text-sm font-medium text-slate-800">{topic}</span>
             <span className="ml-auto flex shrink-0 gap-1.5">
               <Badge tone="emerald">easy</Badge>
-              <Badge tone="amber">mid</Badge>
+              <Badge tone="amber">follow-up</Badge>
             </span>
           </li>
         ))}

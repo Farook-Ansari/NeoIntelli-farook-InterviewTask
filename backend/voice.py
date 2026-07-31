@@ -15,7 +15,7 @@ TTS_URL = "https://api.deepgram.com/v1/speak"
 STT_URL = (
     "wss://api.deepgram.com/v1/listen"
     "?model=nova-3&language=en&smart_format=true&interim_results=true"
-    "&vad_events=true&utterance_end_ms=2000"
+    "&vad_events=true&utterance_end_ms=2000&diarize=true"
 )
 
 
@@ -29,6 +29,12 @@ async def synthesize(text: str, client: httpx.AsyncClient) -> bytes:
     )
     resp.raise_for_status()
     return resp.content
+
+
+async def synthesize_text(text: str) -> bytes:
+    """One-off synthesis, used for follow-up questions generated mid-interview."""
+    async with httpx.AsyncClient() as client:
+        return await synthesize(text, client)
 
 
 async def synthesize_questions(questions: list[dict]) -> list[bytes]:

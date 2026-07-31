@@ -79,7 +79,11 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
+      <main
+        className={`mx-auto w-full flex-1 px-6 py-10 ${
+          screen === "interview" ? "max-w-[1560px]" : "max-w-5xl"
+        }`}
+      >
         {error && (
           <div className="mx-auto mb-6 max-w-2xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
@@ -92,7 +96,10 @@ export default function App() {
           <ReadyScreen
             topics={session.topics}
             total={session.total}
-            onStart={() => setScreen("interview")}
+            onStart={() => {
+              setError(null);
+              setScreen("interview");
+            }}
           />
         )}
 

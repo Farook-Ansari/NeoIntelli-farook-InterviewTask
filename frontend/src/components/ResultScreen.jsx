@@ -1,5 +1,125 @@
 import { ArrowUpIcon, Badge, Button, Card, CheckIcon } from "./ui";
 
+const PROCTOR_LABELS = {
+  left_interview: "Left the interview tab",
+  no_face: "Face not visible",
+  multiple_faces: "More than one person",
+  looking_away: "Looking away",
+  multiple_voices: "Second voice detected",
+  face_check_unavailable: "Face check unavailable",
+};
+const SEVERE_EVENTS = new Set(["multiple_faces", "multiple_voices"]);
+const MINOR_EVENTS = new Set(["left_interview", "no_face", "looking_away"]);
+
+function formatT(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function IntegrityCard({ proctoring, malpractice }) {
+  const events = proctoring?.events ?? [];
+  const counts = {};
+  let awayMs = 0;
+  for (const e of events) {
+    counts[e.event] = (counts[e.event] ?? 0) + 1;
+    if (e.event === "left_interview") awayMs += e.duration_ms ?? 0;
+  }
+  const severe = events.filter((e) => SEVERE_EVENTS.has(e.event)).length;
+  const minor = events.filter((e) => MINOR_EVENTS.has(e.event)).length;
+  const level =
+    severe > 0 || minor > 4
+      ? { label: "Suspicious", cls: "bg-red-50 text-red-700", border: "border-red-200" }
+      : minor > 0
+        ? { label: "Minor concerns", cls: "bg-amber-50 text-amber-700", border: "border-amber-200" }
+        : { label: "Clean", cls: "bg-emerald-50 text-emerald-700", border: "border-slate-200" };
+  const flagged = events.filter((e) => e.event !== "face_check_unavailable");
+  const snapshots = flagged.filter((e) => e.image);
+
+  return (
+    <Card className={`mt-6 p-6 ${level.border}`}>
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="text-sm font-semibold text-slate-900">Integrity report</h3>
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${level.cls}`}>
+          {level.label}
+        </span>
+        {counts.face_check_unavailable && (
+          <span className="text-xs text-slate-400">face check was unavailable</span>
+        )}
+      </div>
+
+      {flagged.length === 0 && malpractice.length === 0 ? (
+        <p className="mt-3 text-sm text-slate-500">
+          No violations detected — the candidate stayed on the tab, on camera,
+          and no second voice was heard.
+        </p>
+      ) : (
+        <>
+          {malpractice.length > 0 && (
+            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-red-700">
+              {malpractice.map((m) => (
+                <li key={m} className="flex gap-2">
+                  <span className="mt-0.5 shrink-0 font-semibold">!</span>
+                  {m}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {Object.entries(counts)
+              .filter(([k]) => k !== "face_check_unavailable")
+              .map(([k, n]) => (
+                <span
+                  key={k}
+                  className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+                >
+                  {PROCTOR_LABELS[k] ?? k} ×{n}
+                  {k === "left_interview" && awayMs > 0 && ` (${Math.round(awayMs / 1000)}s total)`}
+                </span>
+              ))}
+          </div>
+
+          {snapshots.length > 0 && (
+            <div className="mt-4">
+              <p className="text-xs font-semibold text-slate-700">Evidence</p>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {snapshots.map((e, i) => (
+                  <figure key={i} className="w-32">
+                    <img
+                      src={e.image}
+                      alt={`${PROCTOR_LABELS[e.event]} at ${formatT(e.t)}`}
+                      className="aspect-video w-32 rounded-lg border border-slate-200 object-cover"
+                    />
+                    <figcaption className="mt-1 text-[11px] leading-tight text-slate-500">
+                      {PROCTOR_LABELS[e.event]} · {formatT(e.t)} · Q{(e.question_idx ?? 0) + 1}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4">
+            <p className="text-xs font-semibold text-slate-700">Timeline</p>
+            <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
+              {flagged.map((e, i) => (
+                <li key={i} className="flex gap-2">
+                  <span className="w-10 shrink-0 font-mono text-slate-400">{formatT(e.t)}</span>
+                  <span>
+                    {PROCTOR_LABELS[e.event] ?? e.event} — during Q{(e.question_idx ?? 0) + 1}
+                    {e.duration_ms ? ` (${Math.round(e.duration_ms / 1000)}s)` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
 function scoreColor(score, max = 100) {
   const pct = (score / max) * 100;
   if (pct >= 70) return { text: "text-emerald-600", bar: "bg-emerald-500", label: "Strong" };
@@ -8,7 +128,7 @@ function scoreColor(score, max = 100) {
 }
 
 export default function ResultScreen({ result, onRestart }) {
-  const { questions, answers, evaluation } = result;
+  const { questions, answers, evaluation, proctoring } = result;
   const answerByIdx = Object.fromEntries(answers.map((a) => [a.question_idx, a.transcript]));
   const evalByIdx = Object.fromEntries(
     evaluation.per_question.map((p) => [p.question_idx, p])
@@ -41,6 +161,10 @@ export default function ResultScreen({ result, onRestart }) {
           </div>
         </div>
       </Card>
+
+      {proctoring && (
+        <IntegrityCard proctoring={proctoring} malpractice={evaluation.malpractice ?? []} />
+      )}
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Card className="p-6">
